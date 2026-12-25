@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HARPOON RHEOSTAT — The Mechanical Tether Puzzle</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- Full-Screen 16:9 Stage -->
+    <main id="stage-wrap">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <!-- Minimal Floating Overlay HUD (Visible during gameplay) -->
+      <header id="hud-bar" class="hud-bar hidden" aria-label="Game Status HUD">
+        <!-- Level & Objectives -->
+        <div class="hud-pill hud-status-pill">
+          <span id="hud-level-name" class="pill-tag accent-amber">LVL 1</span>
+          <span class="pill-sep"></span>
+          <span id="hud-objectives" class="hud-mono accent-cyan" title="Bridges & Polarity Links">BRG 0/1 • LNK 0/2</span>
+          <span class="pill-sep"></span>
+          <span id="hud-score" class="hud-mono" title="Score">0000</span>
+          <span class="pill-sep"></span>
+          <span id="hud-integrity-val" class="hud-mono" title="Circuit Integrity">100%</span>
+        </div>
+
+        <!-- Tether & Winch -->
+        <div class="hud-pill hud-tether-pill" title="Harpoon Tether & Winch (W/S)">
+          <span class="pill-icon">⚓</span>
+          <span id="hud-cable-len" class="hud-mono muted">--</span>
+          <div class="meter-track">
+            <div id="hud-tension-bar" class="meter-fill safe" style="width: 0%"></div>
+          </div>
+          <span id="hud-tension-pct" class="hud-mono">0%</span>
+          <span id="hud-polarity-badge" class="polarity-chip neutral">•</span>
+          <div class="micro-btns">
+            <button id="btn-winch-in" class="micro-btn" title="Reel In (W)">▲</button>
+            <button id="btn-winch-out" class="micro-btn" title="Extend Out (S)">▼</button>
+            <button id="btn-release-harpoon" class="micro-btn warn" title="Detach Harpoon (Click)">✕</button>
+          </div>
+        </div>
+
+        <!-- Rheostat & Coil Heat -->
+        <div class="hud-pill hud-rheostat-pill" title="Rheostat Resistance (A/D) & Coil Heat">
+          <span class="pill-icon accent-amber">Ω</span>
+          <button id="btn-res-down" class="micro-btn" title="Lower Resistance (A)">−</button>
+          <input id="slider-rheostat" type="range" min="10" max="100" step="5" value="75" aria-label="Rheostat Resistance" />
+          <button id="btn-res-up" class="micro-btn" title="Raise Resistance (D)">+</button>
+          <span id="hud-resistance-val" class="hud-mono accent-amber">75Ω</span>
+          <span class="pill-sep"></span>
+          <span class="pill-icon" title="Coil Heat">🔥</span>
+          <div class="meter-track small">
+            <div id="hud-heat-bar" class="meter-fill safe" style="width: 0%"></div>
+          </div>
+          <span id="hud-heat-pct" class="hud-mono">0%</span>
+        </div>
+
+        <!-- Conveyor Control -->
+        <div class="hud-pill hud-conveyor-pill" title="Conveyor Belt Speed (Left/Right Arrows)">
+          <span class="pill-icon accent-cyan">⚙</span>
+          <button id="btn-conv-left" class="micro-btn" title="Reverse / Slower (←)">◀</button>
+          <span id="hud-conveyor-val" class="hud-mono accent-cyan">0%</span>
+          <button id="btn-conv-right" class="micro-btn" title="Forward / Faster (→)">▶</button>
+          <button id="btn-conv-stop" class="micro-btn" title="Stop Belt">■</button>
+          <div id="hud-bank-row" class="bank-row hidden">
+            <button id="btn-bank-1" class="bank-pill active" title="Bank 1 (↑)">B1</button>
+            <button id="btn-bank-2" class="bank-pill" title="Bank 2 (↓)">B2</button>
+          </div>
+        </div>
+
+        <!-- System Actions -->
+        <div class="hud-pill hud-actions-pill">
+          <button id="btn-hud-sound" class="icon-btn" title="Toggle Sound">🔊</button>
+          <button id="btn-hud-help" class="icon-btn" title="Help &amp; Controls">?</button>
+          <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)">↻</button>
+          <button id="btn-hud-fullscreen" class="icon-btn" title="Toggle Fullscreen (F)">⛶</button>
+          <button id="btn-hud-pause" class="icon-btn" title="Pause (Space / Esc)">⏸</button>
+        </div>
+      </header>
+
+      <!-- Short Temporary Tutorial Prompt (Level 1) -->
+      <div id="tutorial-banner" class="tutorial-banner hidden" role="status">
+        <span class="tut-step-tag" id="tut-step-tag">1/5</span>
+        <span class="tut-text" id="tut-text">Click the glowing Girder ring to latch.</span>
+      </div>
+
+      <!-- MAIN MENU OVERLAY -->
+      <section id="screen-menu" class="overlay-screen">
+        <div class="menu-card">
+          <div class="eyebrow">MECHANICAL TETHER &amp; CIRCUIT PUZZLE</div>
+          <h1 class="game-title">HARPOON <span>RHEOSTAT</span></h1>
+          <p class="subtitle">Latch anchors, balance resistance, build bridges, link polarities.</p>
+
+          <div class="menu-level-select">
+            <button id="btn-play-l1" class="btn primary large">
+              <span>▶ PLAY LEVEL 1</span>
+              <small>Training Factory</small>
+            </button>
+            <button id="btn-play-l2" class="btn secondary large">
+              <span>⚙ PLAY LEVEL 2</span>
+              <small>Industrial Challenge</small>
+            </button>
+          </div>
+
+          <div class="menu-secondary-row">
+            <button id="btn-open-instructions" class="btn ghost">📘 INSTRUCTIONS</button>
+            <button id="btn-menu-sound" class="btn ghost">🔊 SOUND: ON</button>
+            <button id="btn-menu-fullscreen" class="btn ghost">⛶ FULLSCREEN</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HELP / INSTRUCTIONS OVERLAY -->
+      <section id="screen-instructions" class="overlay-screen hidden">
+        <div class="instructions-card">
+          <div class="card-header">
+            <div>
+              <div class="eyebrow">OPERATOR MANUAL</div>
+              <h2>HOW TO PLAY</h2>
+            </div>
+            <button id="btn-close-instructions" class="btn ghost small">✕ CLOSE</button>
+          </div>
+
+          <div class="instructions-grid">
+            <div class="manual-panel">
+              <div class="diagram-box">
+                <svg viewBox="0 0 240 105" class="diagram-svg" aria-hidden="true">
+                  <line x1="20" y1="16" x2="220" y2="16" stroke="#64748b" stroke-width="5" />
+                  <rect x="96" y="10" width="28" height="14" rx="3" fill="#f59e0b" />
+                  <path d="M110,24 Q130,64 162,74" fill="none" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4 3" />
+                  <circle cx="166" cy="75" r="9" fill="none" stroke="#fbbf24" stroke-width="3" />
+                  <rect x="148" y="84" width="36" height="16" rx="3" fill="#334155" stroke="#94a3b8" />
+                  <text x="16" y="48" fill="#cbd5e1" font-size="10" font-family="monospace">1. CLICK RING TO LATCH</text>
+                  <text x="16" y="63" fill="#fbbf24" font-size="10" font-family="monospace">2. W=REEL  S=EXTEND</text>
+                  <text x="16" y="96" fill="#94a3b8" font-size="9" font-family="monospace">TENSION &gt;100% SNAPS!</text>
+                </svg>
+              </div>
+              <h3>1. Harpoon, Tether &amp; Winch</h3>
+              <p>Aim with the <strong>Mouse</strong> and <strong>Left-Click</strong> any glowing Anchor Ring to latch (click again or Right-Click to detach). Click ceiling <strong>Gantry Docks</strong> (or press <strong>1–3</strong>) to slide the crane. Use <strong>W / S</strong> to reel or extend—keep tension out of the red zone.</p>
+            </div>
+
+            <div class="manual-panel">
+              <div class="diagram-box">
+                <svg viewBox="0 0 240 105" class="diagram-svg" aria-hidden="true">
+                  <rect x="18" y="20" width="204" height="16" rx="8" fill="#1e293b" stroke="#475569" />
+                  <rect x="20" y="22" width="60" height="12" rx="6" fill="#ef4444" />
+                  <rect x="82" y="22" width="76" height="12" rx="6" fill="#22c55e" />
+                  <rect x="160" y="22" width="60" height="12" rx="6" fill="#38bdf8" />
+                  <text x="24" y="54" fill="#fca5a5" font-size="10" font-family="monospace">LOW Ω: FAST + HOT!</text>
+                  <text x="24" y="70" fill="#86efac" font-size="10" font-family="monospace">MID Ω: BALANCED DRIVE</text>
+                  <text x="24" y="86" fill="#7dd3fc" font-size="10" font-family="monospace">HIGH Ω: SLOW + COOLS</text>
+                </svg>
+              </div>
+              <h3>2. Rheostat &amp; Conveyors</h3>
+              <p>Use <strong>A / D</strong> to adjust resistance (<strong>10–100 Ω</strong>). Lower resistance boosts current, speeding conveyors and opening magnetic gates (≤55 Ω in Level 2), while building <strong>Coil Heat</strong>. Use <strong>← / →</strong> to drive belts and <strong>↑ / ↓</strong> to switch banks in Level 2.</p>
+            </div>
+
+            <div class="manual-panel">
+              <div class="diagram-box">
+                <svg viewBox="0 0 240 105" class="diagram-svg" aria-hidden="true">
+                  <rect x="20" y="16" width="32" height="32" rx="5" fill="#ea580c" stroke="#fed7aa" stroke-width="2" />
+                  <text x="36" y="38" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">+</text>
+                  <text x="72" y="37" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="bold">⇄</text>
+                  <rect x="92" y="16" width="32" height="32" rx="5" fill="#0284c7" stroke="#bae6fd" stroke-width="2" />
+                  <text x="108" y="38" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">−</text>
+                  <text x="142" y="36" fill="#4ade80" font-size="10" font-family="monospace">ATTRACT / LINK</text>
+
+                  <rect x="20" y="60" width="32" height="32" rx="5" fill="#ea580c" stroke="#fed7aa" stroke-width="2" />
+                  <text x="36" y="82" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">+</text>
+                  <text x="72" y="80" text-anchor="middle" fill="#f87171" font-size="14" font-weight="bold">⚡</text>
+                  <rect x="92" y="60" width="32" height="32" rx="5" fill="#ea580c" stroke="#fed7aa" stroke-width="2" />
+                  <text x="108" y="82" text-anchor="middle" fill="#fff" font-size="18" font-weight="bold">+</text>
+                  <text x="142" y="80" fill="#f87171" font-size="10" font-family="monospace">REPEL / SHORT!</text>
+                </svg>
+              </div>
+              <h3>3. Polarity Blocks (+ / −)</h3>
+              <p>Connect <strong>Positive (+)</strong> blocks into <strong>Negative (−)</strong> sockets and <strong>Negative (−)</strong> blocks into <strong>Positive (+)</strong> sockets. Same-polarity contacts violently repel and damage Circuit Integrity.</p>
+            </div>
+
+            <div class="manual-panel">
+              <div class="diagram-box">
+                <svg viewBox="0 0 240 105" class="diagram-svg" aria-hidden="true">
+                  <rect x="14" y="62" width="54" height="34" fill="#334155" />
+                  <rect x="172" y="62" width="54" height="34" fill="#334155" />
+                  <rect x="46" y="54" width="148" height="14" rx="2" fill="#22c55e" fill-opacity="0.35" stroke="#4ade80" stroke-width="2" />
+                  <rect x="102" y="24" width="28" height="28" rx="4" fill="#ea580c" stroke="#fed7aa" stroke-width="2" />
+                  <text x="116" y="44" text-anchor="middle" fill="#fff" font-size="16" font-weight="bold">+</text>
+                  <text x="120" y="90" text-anchor="middle" fill="#4ade80" font-size="10" font-family="monospace">BOTH ENDS ON PIERS = STABLE</text>
+                </svg>
+              </div>
+              <h3>4. Bridge Construction</h3>
+              <p>Lower steel <strong>Bridge Girders</strong> flat onto both chasm <strong>Pier Seats</strong> until they lock <strong>STABLE</strong> so blocks can cross safely. Lopsided girders tip under weight.</p>
+            </div>
+          </div>
+
+          <div class="controls-reference">
+            <div><kbd>Click</kbd> Fire / Detach / Move Crane</div>
+            <div><kbd>W</kbd> / <kbd>S</kbd> Winch In / Out</div>
+            <div><kbd>A</kbd> / <kbd>D</kbd> Rheostat − / +</div>
+            <div><kbd>←</kbd> / <kbd>→</kbd> Conveyor Speed</div>
+            <div><kbd>↑</kbd> / <kbd>↓</kbd> Bank (Lvl 2)</div>
+            <div><kbd>F</kbd> Fullscreen • <kbd>R</kbd> Restart • <kbd>Space</kbd>/<kbd>Esc</kbd> Pause / Exit Fullscreen</div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-inst-start-l1" class="btn primary">▶ START LEVEL 1</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAUSE OVERLAY -->
+      <section id="screen-pause" class="overlay-screen hidden">
+        <div class="modal-card compact">
+          <div class="eyebrow">PAUSED</div>
+          <h2>SYSTEMS ON HOLD</h2>
+          <div class="modal-stack">
+            <button id="btn-resume" class="btn primary">▶ RESUME (SPACE)</button>
+            <button id="btn-pause-restart" class="btn secondary">↻ RESTART LEVEL (R)</button>
+            <button id="btn-pause-instructions" class="btn ghost">📘 INSTRUCTIONS</button>
+            <button id="btn-pause-fullscreen" class="btn ghost">⛶ FULLSCREEN</button>
+            <button id="btn-pause-menu" class="btn ghost">⌂ MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VICTORY OVERLAY -->
+      <section id="screen-victory" class="overlay-screen hidden">
+        <div class="modal-card">
+          <div class="eyebrow success">SECTOR ENERGIZED</div>
+          <h2 id="victory-title">LEVEL COMPLETE</h2>
+          <div class="grade-badge" id="victory-grade">S</div>
+          <div class="stats-grid">
+            <div class="stat-item"><span>FINAL SCORE</span><strong id="vic-score">0</strong></div>
+            <div class="stat-item"><span>TIME</span><strong id="vic-time">0.0s</strong></div>
+            <div class="stat-item"><span>PEAK TENSION</span><strong id="vic-tension">0%</strong></div>
+            <div class="stat-item"><span>INTEGRITY</span><strong id="vic-integrity">100%</strong></div>
+          </div>
+          <div class="modal-actions">
+            <button id="btn-next-level" class="btn primary">▶ NEXT LEVEL</button>
+            <button id="btn-vic-replay" class="btn secondary">↻ REPLAY LEVEL</button>
+            <button id="btn-vic-menu" class="btn ghost">⌂ MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GAME OVER OVERLAY -->
+      <section id="screen-gameover" class="overlay-screen hidden">
+        <div class="modal-card danger">
+          <div class="eyebrow danger">MECHANICAL FAILURE</div>
+          <h2 id="gameover-title">SYSTEM TRIPPED</h2>
+          <p id="gameover-reason" class="failure-reason">Cable tension exceeded structural limit.</p>
+          <div class="modal-actions">
+            <button id="btn-go-restart" class="btn primary">↻ RESTART (R)</button>
+            <button id="btn-go-menu" class="btn ghost">⌂ MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

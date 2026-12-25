@@ -1,0 +1,6 @@
+# Operating system metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+_backup_pre_upgrade/
