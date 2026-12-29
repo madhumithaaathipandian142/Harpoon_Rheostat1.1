@@ -70,6 +70,31 @@ export function drawFactoryBackground(ctx, t, resistance, gearSpinFactor) {
 
     ctx.restore();
 
+    // Low intensity status lamps mounted along the factory structure.
+    ctx.save();
+    const warningLights = [
+        { x: 430, y: 72, color: "239, 68, 68", phase: 0 },
+        { x: 850, y: 72, color: "245, 158, 11", phase: 1.8 },
+        { x: 1190, y: 330, color: "239, 68, 68", phase: 3.4 },
+        { x: 90, y: 520, color: "245, 158, 11", phase: 5.1 }
+    ];
+    for (const light of warningLights) {
+        const pulse = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 1.8 + light.phase));
+        const glow = ctx.createRadialGradient(light.x, light.y, 1, light.x, light.y, 24);
+        glow.addColorStop(0, `rgba(${light.color}, ${0.16 * pulse})`);
+        glow.addColorStop(1, `rgba(${light.color}, 0)`);
+        ctx.fillStyle = glow;
+        ctx.fillRect(light.x - 24, light.y - 24, 48, 48);
+
+        ctx.fillStyle = "#111923";
+        ctx.fillRect(light.x - 7, light.y - 5, 14, 10);
+        ctx.fillStyle = `rgba(${light.color}, ${0.55 + 0.3 * pulse})`;
+        ctx.beginPath();
+        ctx.arc(light.x, light.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.restore();
+
     // Background steel trusses and decorative gears
     drawGear(ctx, 195, 195, 58, 12, t * (0.3 + gearSpinFactor * 0.6), "rgba(30, 41, 59, 0.7)");
     drawGear(ctx, 290, 265, 38, 9, -t * (0.45 + gearSpinFactor * 0.9), "rgba(30, 41, 59, 0.65)");
