@@ -70,6 +70,10 @@ export function drawFactoryBackground(ctx, t, resistance, gearSpinFactor) {
 
     ctx.restore();
 
+    // Background conveyor sections stay behind all interactive world objects.
+    drawBackgroundConveyor(ctx, 72, 350, 250, 34, t, 1);
+    drawBackgroundConveyor(ctx, 958, 570, 250, 34, t, -0.72);
+
     // Low intensity status lamps mounted along the factory structure.
     ctx.save();
     const warningLights = [
@@ -128,6 +132,54 @@ export function drawFactoryBackground(ctx, t, resistance, gearSpinFactor) {
     drawGear(ctx, 195, 195, 58, 12, t * (0.3 + gearSpinFactor * 0.6), "rgba(30, 41, 59, 0.7)");
     drawGear(ctx, 290, 265, 38, 9, -t * (0.45 + gearSpinFactor * 0.9), "rgba(30, 41, 59, 0.65)");
     drawGear(ctx, 1085, 190, 52, 11, -t * (0.28 + gearSpinFactor * 0.5), "rgba(30, 41, 59, 0.7)");
+}
+
+function drawBackgroundConveyor(ctx, x, y, width, height, t, direction) {
+    ctx.save();
+    ctx.fillStyle = "#111923";
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    // Keep the moving metal plates within the recessed belt track.
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 5, y + 5, width - 10, height - 10, 3);
+    ctx.clip();
+    ctx.fillStyle = "#202b38";
+    ctx.fillRect(x + 5, y + 5, width - 10, height - 10);
+
+    const plateWidth = 22;
+    const spacing = 28;
+    const offset = ((t * 30 * direction) % spacing + spacing) % spacing;
+    for (let px = x + 5 - spacing + offset; px < x + width; px += spacing) {
+        ctx.fillStyle = "#344252";
+        ctx.fillRect(px, y + 7, plateWidth, height - 14);
+        ctx.fillStyle = "rgba(203, 213, 225, 0.22)";
+        ctx.fillRect(px + 2, y + 8, plateWidth - 4, 1.5);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.75)";
+        ctx.fillRect(px + plateWidth - 2, y + 7, 2, height - 14);
+    }
+    ctx.restore();
+
+    // Polished guide rails and small end rollers.
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + 4);
+    ctx.lineTo(x + width - 8, y + 4);
+    ctx.moveTo(x + 8, y + height - 4);
+    ctx.lineTo(x + width - 8, y + height - 4);
+    ctx.stroke();
+    ctx.fillStyle = "#64748b";
+    ctx.beginPath();
+    ctx.arc(x + 10, y + height / 2, 3, 0, Math.PI * 2);
+    ctx.arc(x + width - 10, y + height / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 }
 
 // Draw an individual industrial gear
