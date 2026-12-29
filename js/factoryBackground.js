@@ -12,6 +12,23 @@ export function drawFactoryBackground(ctx, t, resistance, gearSpinFactor) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
+    // Soft, slowly breathing pools of ambient factory light.
+    ctx.save();
+    const lightPulse = 0.9 + Math.sin(t * 0.7) * 0.1;
+    const ambientLights = [
+        { x: WORLD_W * 0.22, y: WORLD_H * 0.18, radius: 250, color: "56, 189, 248" },
+        { x: WORLD_W * 0.76, y: WORLD_H * 0.28, radius: 300, color: "251, 191, 36" },
+        { x: WORLD_W * 0.5, y: WORLD_H * 0.82, radius: 280, color: "56, 189, 248" }
+    ];
+    for (const light of ambientLights) {
+        const glow = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
+        glow.addColorStop(0, `rgba(${light.color}, ${0.055 * lightPulse})`);
+        glow.addColorStop(1, `rgba(${light.color}, 0)`);
+        ctx.fillStyle = glow;
+        ctx.fillRect(light.x - light.radius, light.y - light.radius, light.radius * 2, light.radius * 2);
+    }
+    ctx.restore();
+
     // Enhanced engineering grid
     ctx.save();
 
