@@ -95,6 +95,35 @@ export function drawFactoryBackground(ctx, t, resistance, gearSpinFactor) {
     }
     ctx.restore();
 
+    // Quiet steam plumes rising from low-mounted factory vents.
+    ctx.save();
+    const steamVents = [
+        { x: 360, y: WORLD_H - 24, phase: 0 },
+        { x: 720, y: WORLD_H - 24, phase: 0.34 },
+        { x: 1040, y: WORLD_H - 24, phase: 0.68 }
+    ];
+    for (const vent of steamVents) {
+        ctx.fillStyle = "#182330";
+        ctx.fillRect(vent.x - 18, vent.y, 36, 10);
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(vent.x - 14, vent.y + 2, 28, 2);
+
+        for (let i = 0; i < 4; i++) {
+            const life = (t * 0.28 + vent.phase + i * 0.23) % 1;
+            const drift = Math.sin(t * 1.1 + i * 1.7 + vent.phase * Math.PI * 2) * (4 + life * 8);
+            const x = vent.x + drift;
+            const y = vent.y - 8 - life * 76;
+            const radius = 3 + (i % 3) * 1.2 + life * 5;
+            const alpha = 0.12 * Math.sin(life * Math.PI);
+            const steam = ctx.createRadialGradient(x, y, 0, x, y, radius);
+            steam.addColorStop(0, `rgba(203, 213, 225, ${alpha})`);
+            steam.addColorStop(1, "rgba(203, 213, 225, 0)");
+            ctx.fillStyle = steam;
+            ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+        }
+    }
+    ctx.restore();
+
     // Background steel trusses and decorative gears
     drawGear(ctx, 195, 195, 58, 12, t * (0.3 + gearSpinFactor * 0.6), "rgba(30, 41, 59, 0.7)");
     drawGear(ctx, 290, 265, 38, 9, -t * (0.45 + gearSpinFactor * 0.9), "rgba(30, 41, 59, 0.65)");
